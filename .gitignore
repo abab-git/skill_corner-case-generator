@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.corner-case-smoke-*/
+.test-smoke-*/
+.smoke-init-case/
+output/
+
+# Keep case-specific reference documents and generated examples local.
+examples/
+DESIGN_REVIEW.md
+tests/test_schema_example.py

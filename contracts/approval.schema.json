@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["status", "approved_by", "approved_at", "files"],
+  "properties": {
+    "status": {"const": "approved"},
+    "approved_by": {"type": "string", "minLength": 1},
+    "approved_at": {"type": "string"},
+    "files": {
+      "type": "object",
+      "required": ["schema.json", "gt.example.json", "field_map.json"],
+      "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    }
+  }
+}

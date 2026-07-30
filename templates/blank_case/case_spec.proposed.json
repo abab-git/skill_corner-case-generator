@@ -1,0 +1,10 @@
+{
+  "case_id": "replace_me",
+  "status": "proposed",
+  "references": ["references/source-1.png"],
+  "render_backend": "html",
+  "deliverable": {"mode": "script", "type": "python", "entry_point": "generate.py"},
+  "difficult_structures": [],
+  "excluded_simple_structures": [],
+  "dataset": {"default_count": 150, "min_count": 100, "max_count": 200}
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Corner Case Specification",
+  "type": "object",
+  "required": ["case_id", "references", "render_backend", "difficult_structures", "excluded_simple_structures", "dataset"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["proposed", "approved"]},
+    "references": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "render_backend": {"enum": ["html", "xlsx", "markdown"]},
+    "deliverable": {
+      "type": "object",
+      "required": ["mode", "type"],
+      "properties": {
+        "mode": {"enum": ["script", "dataset"]},
+        "type": {"enum": ["python", "pwsh", "bash"]},
+        "entry_point": {"type": "string", "minLength": 1}
+      }
+    },
+    "difficult_structures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "tags", "description", "gt_paths"],
+        "properties": {
+          "id": {"type": "string"},
+          "tags": {"type": "array", "items": {"type": "string"}},
+          "description": {"type": "string"},
+          "gt_paths": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "excluded_simple_structures": {"type": "array", "items": {"type": "string"}},
+    "dataset": {
+      "type": "object",
+      "required": ["default_count", "min_count", "max_count"],
+      "properties": {
+        "default_count": {"type": "integer", "minimum": 1},
+        "min_count": {"type": "integer", "minimum": 1},
+        "max_count": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}
