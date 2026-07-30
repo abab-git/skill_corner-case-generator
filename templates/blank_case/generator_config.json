@@ -1,5 +1,20 @@
 {
   "dataset": {"default_count": 150},
-  "render": {"width": 1240, "height": 1754, "formats": ["png"]},
+  "render": {
+    "page_size": "A4",
+    "orientation": "portrait",
+    "dpi": 150,
+    "width": 1240,
+    "height": 1754,
+    "formats": ["png"]
+  },
+  "layout": {
+    "target_content_fill_ratio": {"min": 0.82, "max": 0.96},
+    "difficulty_position": {
+      "strategy": "seeded_constrained_random",
+      "bands": ["top", "middle", "bottom"],
+      "require_batch_coverage": true
+    }
+  },
   "fields": []
 }

@@ -1,6 +1,6 @@
 ---
 name: corner-case-data-generator
-description: Build reproducible synthetic-document generators for difficult layouts and extraction corner cases from reference images and/or a Markdown brief. Use when the user wants to define difficult structures, GT, or generator behavior up front and receive a tested Python, PowerShell, or Bash generator script instead of a pre-generated dataset; also supports explicit requests for rendered datasets.
+description: Build reproducible synthetic-document generators for difficult layouts and extraction corner cases from reference images and/or a Markdown brief, with A4-oriented full-page layouts and seeded randomized placement of difficult structures. Use when the user wants to define difficult structures, GT, or generator behavior up front and receive a tested Python, PowerShell, or Bash generator script instead of a pre-generated dataset; also supports explicit requests for rendered datasets.
 ---
 
 # Corner Case Data Generator
@@ -15,6 +15,13 @@ description: Build reproducible synthetic-document generators for difficult layo
 6. Default to delivering an executable generator, not generated images or GT files.
 7. Run a real smoke test before delivery. Keep smoke-test artifacts temporary and deliver only the script, supporting files, and smoke-test report.
 8. Use the Conda environment `corner-case-data-generator-mvp` for all Python commands.
+9. Default rendered pages to A4 proportions. Use A4 portrait unless the reference or user explicitly requires landscape or another size.
+10. Fill the usable page area with realistic content. Avoid unexplained large blank regions, clipping, and overflow.
+11. Place user-defined difficult structures with seeded, constrained randomness. Do not pin them to one fixed page location unless the user explicitly requires it.
+9. For tabular history columns, render the semantic history label and its date in separate header rows/cells; do not combine a label and date into one visual header cell when the distinction is part of the extraction challenge.
+10. Render only document content justified by the reference or intake. Never add test disclaimers, developer notes, QA instructions, or phrases such as “for layout/extraction testing” to generated documents.
+11. After implementation, retain a small representative preview under `CASE/review/preview-output/`; preview artifacts are review evidence, not a formal bulk dataset.
+12. Treat each newly supplied reference image or newly scoped difficulty as a new independent case by default. Reuse or merge into an existing case only when the user explicitly requests a merge.
 
 ## Intake
 
@@ -40,7 +47,7 @@ When no brief is supplied, create `intake.proposed.md` using `templates/blank_ca
 
 ### 1. Normalize the request
 
-Create a compact case directory containing the supplied references and `intake.md`. Normalize the request into:
+Create a new compact case directory containing the supplied references and `intake.md`. Do not append new references to an existing case unless the user explicitly requests a merge. Normalize the request into:
 
 - `case_spec.json`: references, page geometry, rendering backend, and deliverable type;
 - `difficulty_spec.json`: user-defined difficult structures, inclusions, exclusions, and required variations;
@@ -48,6 +55,12 @@ Create a compact case directory containing the supplied references and `intake.m
 - `generator_config.json`: seed, distributions, constraints, rendering settings, and coverage goals.
 
 If information is inferred rather than supplied, mark it as proposed and do not silently promote it to user-approved GT.
+
+Default `case_spec.json` and `generator_config.json` to:
+
+- A4 portrait at 210 × 297 mm; use approximately 1240 × 1754 px at 150 DPI for raster output;
+- a target content fill ratio of 0.82–0.96 within the usable content box;
+- seeded constrained placement of difficult structures across `top`, `middle`, and `bottom` page bands.
 
 ### 2. Choose the deliverable
 
@@ -75,6 +88,8 @@ generate.py --output-dir PATH [--count N] [--seed N] [--formats png,pdf] [--smok
 
 `--smoke-test` must generate the smallest meaningful sample in the supplied output directory, run internal validations, and exit nonzero on failure.
 
+After the generator is implemented and before final delivery, run a representative preview using the delivered entry point and write it to `CASE/review/preview-output/`. The preview must cover the required structural variants with the smallest practical sample count (for example, 4 samples for 1–4 history-column variants). Do not route this preview through the smoke-test temporary directory, and do not delete it after the smoke test.
+
 ### 3. Implement the generator
 
 Implement deterministic, constraint-aware generators for every GT-affecting value. Keep decorative randomization separate. Ensure:
@@ -86,9 +101,33 @@ Implement deterministic, constraint-aware generators for every GT-affecting valu
 - private identifiers from references are not reused;
 - dependencies and renderer checks fail with actionable messages.
 
+Plan each page before rendering:
+
+- reserve margins, headers, footers, and fixed legal or document-specific regions;
+- estimate or measure block heights and generate enough legitimate rows, sections, notes, or non-GT distractors to fill the usable page;
+- target 82%–96% occupancy of the usable content box rather than stretching text or adding meaningless whitespace;
+- shrink, rebalance, paginate, or regenerate when content clips or overflows.
+
+Randomize difficult-structure placement:
+
+- derive placement from the sample seed and record it in the canonical record;
+- allow placement anywhere in the usable page when reading order, containment, and document semantics remain valid;
+- for flow layouts, vary preceding sections, block order, row counts, and spacers;
+- for coordinate layouts, sample constrained coordinates and reject collisions or out-of-bounds placements;
+- label each placement with a normalized vertical position and a `top`, `middle`, or `bottom` band;
+- cover all applicable bands across a generated batch; avoid a fixed anchor masquerading as randomness.
+
 Do not generate a full dataset as part of normal delivery.
 
 ### 4. Smoke-test the final artifact
+
+First create or refresh the retained review preview:
+
+```powershell
+conda run --name corner-case-data-generator-mvp python CASE/generate.py --output-dir CASE/review/preview-output --count N --seed SEED --formats png,pdf
+```
+
+Visually inspect the representative images and record the preview command, seed, covered variants, and inspection result in `CASE/review/preview-report.json`.
 
 Run the actual delivered entry point through:
 
@@ -107,6 +146,10 @@ The smoke test must exercise:
 - file existence and nonzero-size checks;
 - canonical-to-GT alignment;
 - repeatability with the same seed.
+- A4 aspect ratio and expected orientation;
+- usable-page fill ratio within the configured target or a documented reference-driven exception;
+- at least two distinct difficult-structure positions in smoke mode, and `top`/`middle`/`bottom` coverage in representative review previews;
+- recorded position labels matching the rendered geometry.
 
 If a required renderer cannot run, fix it or report the deliverable as blocked. Do not claim a smoke-test pass from syntax checking alone.
 
@@ -124,11 +167,14 @@ case/
   gt.example.json             # when applicable
   generator_config.json
   template/                   # when applicable
+  review/
+    preview-output/           # retained representative preview
+    preview-report.json
   generate.py|generate.ps1|generate.sh
   smoke-test-report.json
 ```
 
-Do not include generated `images/`, `gt/`, `pdf/`, or bulk output unless the user explicitly requests them.
+Do not include formal bulk-generated `images/`, `gt/`, `pdf/`, or dataset output unless the user explicitly requests it. The small representative `review/preview-output/` is the required exception and must be retained for visual review.
 
 Report the exact smoke-test command and whether temporary artifacts were cleaned.
 

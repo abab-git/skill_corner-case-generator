@@ -13,6 +13,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class IntakeAndSmokeTest(unittest.TestCase):
+    def test_blank_config_uses_a4_full_page_randomized_layout(self) -> None:
+        config = json.loads(
+            (ROOT / "templates" / "blank_case" / "generator_config.json").read_text(encoding="utf-8")
+        )
+        render = config["render"]
+        self.assertEqual(render["page_size"], "A4")
+        self.assertEqual(render["orientation"], "portrait")
+        self.assertAlmostEqual(render["width"] / render["height"], 210 / 297, places=3)
+        fill = config["layout"]["target_content_fill_ratio"]
+        self.assertGreaterEqual(fill["min"], 0.8)
+        self.assertLessEqual(fill["max"], 1.0)
+        self.assertLess(fill["min"], fill["max"])
+        placement = config["layout"]["difficulty_position"]
+        self.assertEqual(placement["strategy"], "seeded_constrained_random")
+        self.assertEqual(placement["bands"], ["top", "middle", "bottom"])
+        self.assertTrue(placement["require_batch_coverage"])
+
     def test_blank_intake_is_valid(self) -> None:
         command = [
             sys.executable,

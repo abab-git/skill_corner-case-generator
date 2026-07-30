@@ -1,6 +1,6 @@
 # Corner Case Data Generator Skill
 
-该技能接受参考图、Markdown brief，或两者组合。默认成果是经过冒烟测试的 `generate.py`、`generate.ps1` 或 `generate.sh`，不会直接交付批量图像和 GT。
+该技能接受参考图、Markdown brief，或两者组合。默认成果是经过冒烟测试的 `generate.py`、`generate.ps1` 或 `generate.sh`，不会直接交付批量图像和 GT。默认页面采用 A4 比例、尽量填满可用内容区，并让困难结构以可复现的受约束随机方式出现在页面不同位置。
 
 中文协作指南见 `references/quick-start-zh.md`，Markdown 输入格式见 `references/intake-format.md`。初始化案例：
 
