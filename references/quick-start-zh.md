@@ -4,6 +4,21 @@
 
 ## 1. 准备输入
 
+首次使用时先准备本机配置：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+编辑 `.env`：
+
+```dotenv
+CORNER_CASE_PARENT_DIR=D:/data/corner_case
+CORNER_CASE_CONDA_ENV=corner-case-data-generator-mvp
+```
+
+`.env` 只保存本机路径和环境名，不提交 Git；分享技能时提交 `.env.example`，接收者复制后填写自己的路径。
+
 最少提供以下一种材料：
 
 - 一张或多张参考图；
@@ -150,7 +165,7 @@ generate.py --output-dir PATH [--count N] [--seed N] [--formats png,pdf] [--smok
 生成器实现后，先用最小代表性样本生成并保留 review 结果，不要把它放进 smoke-test 临时目录：
 
 ```powershell
-conda run --name corner-case-data-generator-mvp python generate.py --output-dir review/preview-output --count 4 --seed 20260730 --formats png,pdf
+.\scripts\run_with_env.ps1 generate.py --output-dir review/preview-output --count 4 --seed 20260730 --formats png,pdf
 ```
 
 应在 `review/preview-report.json` 中记录命令、seed、覆盖的结构变体和视觉检查结果。`review/preview-output/` 是小规模验收证据，应保留在 case 中；它不等同于正式批量数据集。
@@ -160,7 +175,7 @@ conda run --name corner-case-data-generator-mvp python generate.py --output-dir 
 Agent 应实际运行最终交付的脚本，而不只是做语法检查。标准测试命令类似：
 
 ```powershell
-conda run --name corner-case-data-generator-mvp python scripts/smoke_test_runner.py CASE/generate.py --workdir CASE --report CASE/smoke-test-report.json
+.\scripts\run_with_env.ps1 scripts/smoke_test_runner.py CASE/generate.py --workdir CASE --report CASE/smoke-test-report.json
 ```
 
 冒烟测试应至少覆盖：
@@ -222,7 +237,7 @@ case/
 收到脚本后，由你决定何时生成正式数据。例如：
 
 ```powershell
-conda run --name corner-case-data-generator-mvp python generate.py --output-dir output --count 150 --seed 20260730 --formats png,pdf
+.\scripts\run_with_env.ps1 generate.py --output-dir output --count 150 --seed 20260730 --formats png,pdf
 ```
 
 如果后续需要调整分布或新增结构变体，可以继续让 Agent 修改 `generator_config.json` 和生成脚本，并要求它重新执行冒烟测试。

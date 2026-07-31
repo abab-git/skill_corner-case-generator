@@ -6,11 +6,19 @@ import re
 import shutil
 from pathlib import Path
 
+from common import load_project_settings
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Initialize a new corner-case case directory.")
     parser.add_argument("case_id")
-    parser.add_argument("target", type=Path)
+    parser.add_argument(
+        "target",
+        type=Path,
+        nargs="?",
+        help="Target case directory. Defaults to CORNER_CASE_PARENT_DIR/case_id.",
+    )
+    parser.add_argument("--env-file", type=Path, help="Use a specific .env file.")
     parser.add_argument("--brief", type=Path, help="Copy an existing Markdown brief to intake.md.")
     parser.add_argument(
         "--reference",
@@ -26,7 +34,8 @@ def main() -> None:
         raise SystemExit("case_id may only contain letters, digits, underscore, dot, and hyphen")
     root = Path(__file__).resolve().parents[1]
     source = root / "templates" / "blank_case"
-    target = args.target.resolve()
+    settings = load_project_settings(args.env_file)
+    target = (args.target or settings["case_parent_dir"] / args.case_id).resolve()
     if target.exists():
         if not args.force:
             raise SystemExit(f"Target exists: {target}. Use --force to replace it.")

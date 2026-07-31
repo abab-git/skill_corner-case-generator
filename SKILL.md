@@ -14,7 +14,7 @@ description: Build reproducible synthetic-document generators for difficult layo
 5. Keep generation reproducible with a master seed and deterministic per-sample seeds.
 6. Default to delivering an executable generator, not generated images or GT files.
 7. Run a real smoke test before delivery. Keep smoke-test artifacts temporary and deliver only the script, supporting files, and smoke-test report.
-8. Use the Conda environment `corner-case-data-generator-mvp` for all Python commands.
+8. Read the case parent directory and Conda environment name from the skill-root `.env`. If `.env` is absent, use `.env.example`; never commit machine-specific `.env` values.
 9. Default rendered pages to A4 proportions. Use A4 portrait unless the reference or user explicitly requires landscape or another size.
 10. Fill the usable page area with realistic content. Avoid unexplained large blank regions, clipping, and overflow.
 11. Place user-defined difficult structures with seeded, constrained randomness. Do not pin them to one fixed page location unless the user explicitly requires it.
@@ -24,6 +24,8 @@ description: Build reproducible synthetic-document generators for difficult layo
 15. Treat each newly supplied reference image or newly scoped difficulty as a new independent case by default. Reuse or merge into an existing case only when the user explicitly requests a merge.
 16. Never emit detached placeholder literals in generated content. Do not use strings such as `合成`, `模板`, `SYN`, `syn`, `xxx`, or similar markers as stand-ins for names, places, institutions, identifiers, stamps, or any other displayed/GT value. Every GT value must be a plausible semantic value, and every value that is rendered must be intentionally represented in the canonical record; hidden placeholder text must not leak into source records or GT.
 17. Enforce field-level diversity for every field that appears in GT. Use Faker or a curated fixed pool plus seeded composition. For open-ended fields, each complete field must have more than 100 distinct valid values available by default; for a value composed from `k` independently sampled segments, each segment pool must contain more than `100 / k` distinct values and the resulting complete-value pool must still exceed 100. Age, sex, status, and other business-enumeration fields may use their intrinsically bounded valid domains when the generator or intake explicitly approves the exception. Do not satisfy diversity requirements by changing formatting or appending meaningless characters.
+18. Preserve every field present in a user-supplied reference GT in the final GT unless the user explicitly marks it as excluded. Treat the reference GT's values as schema and type examples only; never copy them into the generator as fixed production values. Generate the corresponding values independently while preserving the field paths, nesting, and semantic coverage, and apply the diversity contract to every retained field.
+19. Represent semantic amounts, ratios, counts, measurements, and other numeric values as JSON numbers based on the generator's actual result. Keep a numeric value as a JSON string only when the user explicitly requests it or the supplied example schema explicitly declares that field as `string`; identifiers and date/time values may remain strings when their semantic format requires it. Validate the resulting JSON types against the schema.
 
 ## Intake
 
@@ -33,12 +35,26 @@ Accept any of these inputs:
 - a Markdown brief only;
 - reference images plus a Markdown brief.
 
+Before case work, load the shared environment settings:
+
+- `CORNER_CASE_PARENT_DIR`: parent directory for newly created independent cases;
+- `CORNER_CASE_CONDA_ENV`: Conda environment used for Python commands.
+
+Copy `.env.example` to `.env` on each machine and customize it. Prefer `scripts/run_with_env.ps1` on PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+.\scripts\run_with_env.ps1 scripts/init_case.py my-case
+```
+
+When `init_case.py` receives no explicit target, create the case at `CORNER_CASE_PARENT_DIR/case_id`.
+
 When the user asks how to collaborate with the agent or how to get started, read [references/quick-start-zh.md](references/quick-start-zh.md).
 
 When a Markdown brief is present, read [references/intake-format.md](references/intake-format.md). Validate it with:
 
 ```powershell
-conda run --name corner-case-data-generator-mvp python scripts/check_intake.py CASE/intake.md
+.\scripts\run_with_env.ps1 scripts/check_intake.py CASE/intake.md
 ```
 
 The brief may define the corner-case difficulties, exclusions, GT example, GT schema, generator behavior, and deliverable type. Treat non-empty supplied sections as authoritative. Ask only about ambiguities that block implementation.
@@ -99,6 +115,7 @@ Implement deterministic, constraint-aware generators for every GT-affecting valu
 - one canonical record drives source, render, and GT;
 - included GT paths match `schema.json`;
 - excluded fields never leak into GT;
+- every non-excluded field from the supplied reference GT is present in the final GT;
 - required structural variants are selectable and covered;
 - private identifiers from references are not reused;
 - dependencies and renderer checks fail with actionable messages.
@@ -109,9 +126,11 @@ For every field in `gt.example.json`/`schema.json`, define a field-level content
 
 - reject placeholder literals such as `合成`, `模板`, `SYN`, `syn`, `xxx`, and equivalent tokens in rendered text, canonical records, and GT;
 - generate realistic values that match the field's visible format and the reference document's semantics;
+- preserve every non-excluded reference-GT field and its path while treating reference values as schema examples, not generator inputs;
 - keep composed address, organization, person, diagnosis, identifier, stamp, and date components independently seeded and auditable;
 - validate that each open-ended GT field's available distinct-value count is greater than 100 by default, or greater than `100 / k` for each of `k` independently sampled segments while the complete composed value count remains greater than 100;
 - allow age, sex, status, and business-enumeration fields to use a smaller intrinsically bounded domain only when the exception is explicitly approved in the intake or `generator_config.json`, with the valid domain declared there;
+- emit semantic amounts, ratios, counts, measurements, and other numeric results as JSON numbers unless the user or schema explicitly requires `string`; validate this type decision with `jsonschema`;
 - run a diversity audit over at least 128 deterministic records (or a larger configured batch) and record per-field unique counts, source strategy, diversity contract, and any approved bounded-domain exceptions;
 - fail generation or validation when an open-ended field falls below its diversity contract, when a bounded-domain exception is missing or invalid, when a placeholder token is found, or when a composed value is not semantically valid.
 
@@ -140,7 +159,7 @@ Do not generate a full dataset as part of normal delivery.
 First create or refresh the retained review preview:
 
 ```powershell
-conda run --name corner-case-data-generator-mvp python CASE/generate.py --output-dir CASE/review/preview-output --count N --seed SEED --formats png,pdf
+.\scripts\run_with_env.ps1 CASE/generate.py --output-dir CASE/review/preview-output --count N --seed SEED --formats png,pdf
 ```
 
 Visually inspect the representative images and record the preview command, seed, covered variants, and inspection result in `CASE/review/preview-report.json`.
@@ -148,7 +167,7 @@ Visually inspect the representative images and record the preview command, seed,
 Run the actual delivered entry point through:
 
 ```powershell
-conda run --name corner-case-data-generator-mvp python scripts/smoke_test_runner.py CASE/generate.py --workdir CASE --report CASE/smoke-test-report.json
+.\scripts\run_with_env.ps1 scripts/smoke_test_runner.py CASE/generate.py --workdir CASE --report CASE/smoke-test-report.json
 ```
 
 The harness creates a temporary output directory, invokes the script with `--smoke-test`, records the command, exit status, logs, runtime, and temporary artifact names, then removes the temporary output.
