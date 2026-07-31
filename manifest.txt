@@ -1,4 +1,5 @@
 .gitignore
+.env.example
 README.md
 SKILL.md
 contracts/approval.schema.json
@@ -13,6 +14,7 @@ scripts/build_dataset.py
 scripts/check_intake.py
 scripts/common.py
 scripts/init_case.py
+scripts/run_with_env.ps1
 scripts/smoke_test_runner.py
 scripts/validate_dataset.py
 templates/blank_case/case_spec.proposed.json

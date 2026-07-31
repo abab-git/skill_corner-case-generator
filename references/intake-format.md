@@ -50,6 +50,9 @@ Only `## Difficulties` is required. All other sections are optional. Omit unknow
 - Required variants: short table, long table, wrapped text, page break
 - Distributions: long tables 20%; wrapped text 30%
 - Rendering: HTML/CSS to PNG and PDF
+- Page: A4 portrait, 150 DPI
+- Fill target: 82%-96% of usable content area
+- Difficulty placement: seeded constrained random; cover top, middle, bottom
 
 ## Deliverable
 
@@ -68,5 +71,6 @@ Interpretation rules:
 - Treat `GT Example` as the intended output shape.
 - Treat `GT Schema` as authoritative when supplied; report any conflict with the example.
 - Treat `Generator` as constraints and coverage goals, not suggestions.
+- Default omitted page settings to A4 portrait, a well-filled usable page, and seeded randomized difficult-structure placement.
 - `Deliverable` type must be `python`, `pwsh`, or `bash`.
 - Ask about a missing value only when it blocks a runnable implementation.

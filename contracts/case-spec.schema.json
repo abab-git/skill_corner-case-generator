@@ -8,6 +8,23 @@
     "status": {"enum": ["proposed", "approved"]},
     "references": {"type": "array", "minItems": 1, "items": {"type": "string"}},
     "render_backend": {"enum": ["html", "xlsx", "markdown"]},
+    "page_layout": {
+      "type": "object",
+      "required": ["page_size", "orientation", "target_content_fill_ratio", "difficulty_position_strategy"],
+      "properties": {
+        "page_size": {"const": "A4"},
+        "orientation": {"enum": ["portrait", "landscape"]},
+        "target_content_fill_ratio": {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": {"type": "number", "minimum": 0, "maximum": 1},
+            "max": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "difficulty_position_strategy": {"const": "seeded_constrained_random"}
+      }
+    },
     "deliverable": {
       "type": "object",
       "required": ["mode", "type"],

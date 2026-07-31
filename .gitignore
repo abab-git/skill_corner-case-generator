@@ -5,6 +5,8 @@ __pycache__/
 .test-smoke-*/
 .smoke-init-case/
 output/
+.env
+!.env.example
 
 # Keep case-specific reference documents and generated examples local.
 examples/

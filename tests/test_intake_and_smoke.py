@@ -13,6 +13,60 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class IntakeAndSmokeTest(unittest.TestCase):
+    def test_env_config_drives_default_case_parent(self) -> None:
+        root = ROOT / "tests" / f".test-env-{uuid4().hex}"
+        root.mkdir()
+        try:
+            case_parent = root / "cases"
+            env_file = root / ".env"
+            env_file.write_text(
+                "\n".join(
+                    [
+                        f"CORNER_CASE_PARENT_DIR={case_parent.as_posix()}",
+                        "CORNER_CASE_CONDA_ENV=corner-case-data-generator-mvp",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            command = [
+                sys.executable,
+                str(ROOT / "scripts" / "init_case.py"),
+                "env-case",
+                "--env-file",
+                str(env_file),
+            ]
+            completed = subprocess.run(command, text=True, capture_output=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr + completed.stdout)
+            created = case_parent / "env-case"
+            self.assertTrue((created / "case_spec.proposed.json").is_file())
+            self.assertTrue((created / "intake.md").is_file())
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_env_example_is_shareable(self) -> None:
+        text = (ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("CORNER_CASE_PARENT_DIR=./cases", text)
+        self.assertIn("CORNER_CASE_CONDA_ENV=corner-case-data-generator-mvp", text)
+        self.assertNotIn("D:/data/corner_case", text)
+
+    def test_blank_config_uses_a4_full_page_randomized_layout(self) -> None:
+        config = json.loads(
+            (ROOT / "templates" / "blank_case" / "generator_config.json").read_text(encoding="utf-8")
+        )
+        render = config["render"]
+        self.assertEqual(render["page_size"], "A4")
+        self.assertEqual(render["orientation"], "portrait")
+        self.assertAlmostEqual(render["width"] / render["height"], 210 / 297, places=3)
+        fill = config["layout"]["target_content_fill_ratio"]
+        self.assertGreaterEqual(fill["min"], 0.8)
+        self.assertLessEqual(fill["max"], 1.0)
+        self.assertLess(fill["min"], fill["max"])
+        placement = config["layout"]["difficulty_position"]
+        self.assertEqual(placement["strategy"], "seeded_constrained_random")
+        self.assertEqual(placement["bands"], ["top", "middle", "bottom"])
+        self.assertTrue(placement["require_batch_coverage"])
+
     def test_blank_intake_is_valid(self) -> None:
         command = [
             sys.executable,

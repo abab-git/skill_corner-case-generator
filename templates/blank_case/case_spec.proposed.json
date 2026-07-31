@@ -3,6 +3,12 @@
   "status": "proposed",
   "references": ["references/source-1.png"],
   "render_backend": "html",
+  "page_layout": {
+    "page_size": "A4",
+    "orientation": "portrait",
+    "target_content_fill_ratio": {"min": 0.82, "max": 0.96},
+    "difficulty_position_strategy": "seeded_constrained_random"
+  },
   "deliverable": {"mode": "script", "type": "python", "entry_point": "generate.py"},
   "difficult_structures": [],
   "excluded_simple_structures": [],
