@@ -18,10 +18,12 @@ description: Build reproducible synthetic-document generators for difficult layo
 9. Default rendered pages to A4 proportions. Use A4 portrait unless the reference or user explicitly requires landscape or another size.
 10. Fill the usable page area with realistic content. Avoid unexplained large blank regions, clipping, and overflow.
 11. Place user-defined difficult structures with seeded, constrained randomness. Do not pin them to one fixed page location unless the user explicitly requires it.
-9. For tabular history columns, render the semantic history label and its date in separate header rows/cells; do not combine a label and date into one visual header cell when the distinction is part of the extraction challenge.
-10. Render only document content justified by the reference or intake. Never add test disclaimers, developer notes, QA instructions, or phrases such as “for layout/extraction testing” to generated documents.
-11. After implementation, retain a small representative preview under `CASE/review/preview-output/`; preview artifacts are review evidence, not a formal bulk dataset.
-12. Treat each newly supplied reference image or newly scoped difficulty as a new independent case by default. Reuse or merge into an existing case only when the user explicitly requests a merge.
+12. For tabular history columns, render the semantic history label and its date in separate header rows/cells; do not combine a label and date into one visual header cell when the distinction is part of the extraction challenge.
+13. Render only document content justified by the reference or intake. Never add test disclaimers, developer notes, QA instructions, or phrases such as “for layout/extraction testing” to generated documents.
+14. After implementation, retain a small representative preview under `CASE/review/preview-output/`; preview artifacts are review evidence, not a formal bulk dataset.
+15. Treat each newly supplied reference image or newly scoped difficulty as a new independent case by default. Reuse or merge into an existing case only when the user explicitly requests a merge.
+16. Never emit detached placeholder literals in generated content. Do not use strings such as `合成`, `模板`, `SYN`, `syn`, `xxx`, or similar markers as stand-ins for names, places, institutions, identifiers, stamps, or any other displayed/GT value. Every GT value must be a plausible semantic value, and every value that is rendered must be intentionally represented in the canonical record; hidden placeholder text must not leak into source records or GT.
+17. Enforce field-level diversity for every field that appears in GT. Use Faker or a curated fixed pool plus seeded composition. For open-ended fields, each complete field must have more than 100 distinct valid values available by default; for a value composed from `k` independently sampled segments, each segment pool must contain more than `100 / k` distinct values and the resulting complete-value pool must still exceed 100. Age, sex, status, and other business-enumeration fields may use their intrinsically bounded valid domains when the generator or intake explicitly approves the exception. Do not satisfy diversity requirements by changing formatting or appending meaningless characters.
 
 ## Intake
 
@@ -100,6 +102,20 @@ Implement deterministic, constraint-aware generators for every GT-affecting valu
 - required structural variants are selectable and covered;
 - private identifiers from references are not reused;
 - dependencies and renderer checks fail with actionable messages.
+
+#### Content generation requirements
+
+For every field in `gt.example.json`/`schema.json`, define a field-level content contract in the generator or `generator_config.json`. The contract must identify the source strategy (`Faker`, fixed pool, or seeded composition), the semantic type, and the diversity budget. The generator must:
+
+- reject placeholder literals such as `合成`, `模板`, `SYN`, `syn`, `xxx`, and equivalent tokens in rendered text, canonical records, and GT;
+- generate realistic values that match the field's visible format and the reference document's semantics;
+- keep composed address, organization, person, diagnosis, identifier, stamp, and date components independently seeded and auditable;
+- validate that each open-ended GT field's available distinct-value count is greater than 100 by default, or greater than `100 / k` for each of `k` independently sampled segments while the complete composed value count remains greater than 100;
+- allow age, sex, status, and business-enumeration fields to use a smaller intrinsically bounded domain only when the exception is explicitly approved in the intake or `generator_config.json`, with the valid domain declared there;
+- run a diversity audit over at least 128 deterministic records (or a larger configured batch) and record per-field unique counts, source strategy, diversity contract, and any approved bounded-domain exceptions;
+- fail generation or validation when an open-ended field falls below its diversity contract, when a bounded-domain exception is missing or invalid, when a placeholder token is found, or when a composed value is not semantically valid.
+
+Fields with an intrinsically bounded semantic domain, such as age ranges, binary sex, status, and business enums, may be below the default threshold when the intake or `generator_config.json` explicitly approves the bounded-domain exception and lists the valid values or range. The exception must be reported by the diversity audit; do not disguise a bounded domain with synthetic suffixes or placeholder text.
 
 Plan each page before rendering:
 
