@@ -16,6 +16,14 @@ Copy-Item .env.example .env
 .\scripts\run_with_env.ps1 scripts/check_intake.py ./cases/my-case/intake.md
 ```
 
+如果参考图用红色矩形明确标出了重点内容，先提取高优先级区域和裁剪图：
+
+```powershell
+.\scripts\run_with_env.ps1 scripts/extract_priority_regions.py --image ./reference.png --output ./cases/my-case/priority-regions.proposed.json --crops-dir ./cases/my-case/review/priority-region-crops
+```
+
+检测结果只负责定位红框，默认状态为 `proposed`；应结合裁剪图和整页上下文确认字段、选项、选中值及困难结构。红框是用户标注，默认不会出现在生成文档或业务 GT 中。
+
 测试最终生成脚本：
 
 ```powershell
