@@ -66,6 +66,11 @@ class IntakeAndSmokeTest(unittest.TestCase):
         self.assertEqual(placement["strategy"], "seeded_constrained_random")
         self.assertEqual(placement["bands"], ["top", "middle", "bottom"])
         self.assertTrue(placement["require_batch_coverage"])
+        priority = config["priority_regions"]
+        self.assertEqual(priority["source_annotations"], ["red_rectangle"])
+        self.assertTrue(priority["treat_as_required_difficult_structures"])
+        self.assertFalse(priority["include_annotation_in_render"])
+        self.assertTrue(priority["require_gt_coverage"])
 
     def test_blank_intake_is_valid(self) -> None:
         command = [
@@ -75,7 +80,10 @@ class IntakeAndSmokeTest(unittest.TestCase):
         ]
         completed = subprocess.run(command, text=True, capture_output=True, check=False)
         self.assertEqual(completed.returncode, 0, completed.stderr + completed.stdout)
-        self.assertEqual(json.loads(completed.stdout)["status"], "valid")
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["status"], "valid")
+        self.assertIn("priority regions", result["sections"])
+        self.assertEqual(result["warnings"], [])
 
     def test_smoke_harness_runs_and_cleans_temp(self) -> None:
         root = ROOT / "tests" / f".test-smoke-{uuid4().hex}"

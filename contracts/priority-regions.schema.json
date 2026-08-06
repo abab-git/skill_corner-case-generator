@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["version", "status", "source_image", "image_size_px", "detector", "priority_regions"],
+  "properties": {
+    "version": {"const": 1},
+    "status": {"const": "proposed"},
+    "source_image": {"type": "string", "minLength": 1},
+    "image_size_px": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "detector": {"type": "object"},
+    "priority_regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "source_annotation",
+          "priority",
+          "status",
+          "annotation_bbox_px",
+          "annotation_bbox_normalized",
+          "crop_bbox_px",
+          "crop_path",
+          "content"
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^priority-region-[0-9]{3}$"},
+          "source_annotation": {"const": "red_rectangle"},
+          "priority": {"const": "high"},
+          "status": {"enum": ["proposed", "confirmed"]},
+          "annotation_bbox_px": {"$ref": "#/$defs/pixelBbox"},
+          "annotation_bbox_normalized": {"$ref": "#/$defs/normalizedBbox"},
+          "crop_bbox_px": {"$ref": "#/$defs/pixelBbox"},
+          "crop_path": {"type": "string", "minLength": 1},
+          "edge_coverage": {
+            "type": "object",
+            "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+          },
+          "content": {
+            "type": "object",
+            "required": [
+              "status",
+              "field_label",
+              "field_type",
+              "options",
+              "selected_options",
+              "transcription",
+              "difficulties"
+            ],
+            "properties": {
+              "status": {"enum": ["unresolved", "proposed", "confirmed"]},
+              "field_label": {"type": ["string", "null"]},
+              "field_type": {"type": ["string", "null"]},
+              "options": {"type": "array", "items": {"type": "string"}},
+              "selected_options": {"type": "array", "items": {"type": "string"}},
+              "transcription": {"type": ["string", "null"]},
+              "difficulties": {"type": "array", "items": {"type": "string"}}
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "pixelBbox": {
+      "type": "array",
+      "prefixItems": [
+        {"type": "integer", "minimum": 0},
+        {"type": "integer", "minimum": 0},
+        {"type": "integer", "minimum": 1},
+        {"type": "integer", "minimum": 1}
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "normalizedBbox": {
+      "type": "array",
+      "prefixItems": [
+        {"type": "number", "minimum": 0, "maximum": 1},
+        {"type": "number", "minimum": 0, "maximum": 1},
+        {"type": "number", "minimum": 0, "maximum": 1},
+        {"type": "number", "minimum": 0, "maximum": 1}
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    }
+  },
+  "additionalProperties": false
+}

@@ -10,6 +10,7 @@
     "difficulty_position_strategy": "seeded_constrained_random"
   },
   "deliverable": {"mode": "script", "type": "python", "entry_point": "generate.py"},
+  "priority_regions": [],
   "difficult_structures": [],
   "excluded_simple_structures": [],
   "dataset": {"default_count": 150, "min_count": 100, "max_count": 200}

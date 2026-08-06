@@ -1,6 +1,6 @@
 ---
 name: corner-case-data-generator
-description: Build reproducible synthetic-document generators for difficult layouts and extraction corner cases from reference images and/or a Markdown brief, with A4-oriented full-page layouts and seeded randomized placement of difficult structures. Use when the user wants to define difficult structures, GT, or generator behavior up front and receive a tested Python, PowerShell, or Bash generator script instead of a pre-generated dataset; also supports explicit requests for rendered datasets.
+description: Build reproducible synthetic-document generators for difficult layouts and extraction corner cases from reference images and/or a Markdown brief, including images where red rectangles explicitly mark content that requires priority analysis and GT coverage. Use when the user wants to define difficult structures, priority regions, GT, or generator behavior up front and receive a tested Python, PowerShell, or Bash generator script instead of a pre-generated dataset; also supports explicit requests for rendered datasets.
 ---
 
 # Corner Case Data Generator
@@ -26,6 +26,9 @@ description: Build reproducible synthetic-document generators for difficult layo
 17. Enforce field-level diversity for every field that appears in GT. Use Faker or a curated fixed pool plus seeded composition. For open-ended fields, each complete field must have more than 100 distinct valid values available by default; for a value composed from `k` independently sampled segments, each segment pool must contain more than `100 / k` distinct values and the resulting complete-value pool must still exceed 100. Age, sex, status, and other business-enumeration fields may use their intrinsically bounded valid domains when the generator or intake explicitly approves the exception. Do not satisfy diversity requirements by changing formatting or appending meaningless characters.
 18. Preserve every field present in a user-supplied reference GT in the final GT unless the user explicitly marks it as excluded. Treat the reference GT's values as schema and type examples only; never copy them into the generator as fixed production values. Generate the corresponding values independently while preserving the field paths, nesting, and semantic coverage, and apply the diversity contract to every retained field.
 19. Represent semantic amounts, ratios, counts, measurements, and other numeric values as JSON numbers based on the generator's actual result. Keep a numeric value as a JSON string only when the user explicitly requests it or the supplied example schema explicitly declares that field as `string`; identifiers and date/time values may remain strings when their semantic format requires it. Validate the resulting JSON types against the schema.
+20. Treat an explicit red rectangle in a user-supplied reference as a high-priority annotation. Analyze the content inside it before unmarked content, preserve its page context, and require the resulting difficult structure to enter GT unless the user excludes it.
+21. Treat the red rectangle as annotation rather than document content. Do not render it in generated documents or include its color/stroke in business GT unless the user explicitly requests annotation-detection data.
+22. Separate geometric detection from semantic interpretation. Record automatically detected regions as proposed; confirm the field label, field type, candidate options, selected option, transcription, and extraction difficulties from the crop and surrounding page before implementation. Never claim that red-box detection alone performed OCR.
 
 ## Intake
 
@@ -61,6 +64,14 @@ The brief may define the corner-case difficulties, exclusions, GT example, GT sc
 
 When no brief is supplied, create `intake.proposed.md` using `templates/blank_case/intake.md`. Describe image-derived difficulties as proposals and request confirmation only for unresolved semantic choices.
 
+When a reference contains explicit red rectangles, run the reusable detector before normalizing the case:
+
+```powershell
+.\scripts\run_with_env.ps1 scripts/extract_priority_regions.py --image REFERENCE --output CASE/priority-regions.proposed.json --crops-dir CASE/review/priority-region-crops
+```
+
+Inspect each crop first, then inspect its location on the full page. Fill `content` in `priority-regions.proposed.json` with proposed semantics. Promote a region or semantic value to confirmed only when supplied by the user or explicitly approved. If no rectangle is detected but one is visibly present, tune the detector threshold or record the region manually; do not silently drop it.
+
 ## Workflow
 
 ### 1. Normalize the request
@@ -68,11 +79,14 @@ When no brief is supplied, create `intake.proposed.md` using `templates/blank_ca
 Create a new compact case directory containing the supplied references and `intake.md`. Do not append new references to an existing case unless the user explicitly requests a merge. Normalize the request into:
 
 - `case_spec.json`: references, page geometry, rendering backend, and deliverable type;
+- `priority-regions.proposed.json`: explicit annotation geometry, crops, priority, and proposed semantic interpretation when marked regions exist;
 - `difficulty_spec.json`: user-defined difficult structures, inclusions, exclusions, and required variations;
 - `schema.json` and `gt.example.json` only when GT is defined or needed;
 - `generator_config.json`: seed, distributions, constraints, rendering settings, and coverage goals.
 
 If information is inferred rather than supplied, mark it as proposed and do not silently promote it to user-approved GT.
+
+Map every confirmed priority region to a difficult structure and GT path. For a single-choice field, retain the field label, complete option set, selected option, selection-mark type, and region geometry. Require the selected value to belong to the option set and require exactly one selection unless the source semantics explicitly allow another cardinality.
 
 Default `case_spec.json` and `generator_config.json` to:
 
@@ -119,6 +133,7 @@ Implement deterministic, constraint-aware generators for every GT-affecting valu
 - required structural variants are selectable and covered;
 - private identifiers from references are not reused;
 - dependencies and renderer checks fail with actionable messages.
+- confirmed priority regions are represented in canonical records and GT, while annotation rectangles are absent from rendered documents.
 
 #### Content generation requirements
 
@@ -185,6 +200,9 @@ The smoke test must exercise:
 - usable-page fill ratio within the configured target or a documented reference-driven exception;
 - at least two distinct difficult-structure positions in smoke mode, and `top`/`middle`/`bottom` coverage in representative review previews;
 - recorded position labels matching the rendered geometry.
+- every confirmed priority region mapping appearing in canonical records and GT;
+- option cardinality and selected-option membership for marked single-choice fields;
+- absence of red annotation rectangles from generated documents unless annotation-detection output was explicitly requested.
 
 If a required renderer cannot run, fix it or report the deliverable as blocked. Do not claim a smoke-test pass from syntax checking alone.
 
@@ -196,6 +214,7 @@ Deliver only:
 case/
   intake.md
   references/
+  priority-regions.proposed.json # when explicit annotations exist
   case_spec.json
   difficulty_spec.json
   schema.json                 # when applicable

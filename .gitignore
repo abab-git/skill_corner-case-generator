@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 .corner-case-smoke-*/
 .test-smoke-*/
+.manual-priority-check/
 .smoke-init-case/
 output/
 .env

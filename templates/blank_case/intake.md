@@ -4,6 +4,17 @@
 
 - `references/source-1.png`: describe what this reference demonstrates
 
+## Priority Regions
+
+- Annotation: red rectangle
+  - Region ID:
+  - Field label:
+  - Field type:
+  - Options:
+  - Selected option:
+  - Must enter GT: yes
+  - Render annotation in generated documents: no
+
 ## Difficulties
 
 - `difficulty-id`: describe the structure that is difficult to extract.

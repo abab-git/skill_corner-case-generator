@@ -16,5 +16,11 @@
       "require_batch_coverage": true
     }
   },
+  "priority_regions": {
+    "source_annotations": ["red_rectangle"],
+    "treat_as_required_difficult_structures": true,
+    "include_annotation_in_render": false,
+    "require_gt_coverage": true
+  },
   "fields": []
 }

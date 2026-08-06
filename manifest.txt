@@ -4,6 +4,7 @@ README.md
 SKILL.md
 contracts/approval.schema.json
 contracts/case-spec.schema.json
+contracts/priority-regions.schema.json
 environment.yml
 manifest.txt
 requirements.txt
@@ -14,6 +15,7 @@ scripts/build_dataset.py
 scripts/check_intake.py
 scripts/common.py
 scripts/init_case.py
+scripts/extract_priority_regions.py
 scripts/run_with_env.ps1
 scripts/smoke_test_runner.py
 scripts/validate_dataset.py
@@ -21,3 +23,4 @@ templates/blank_case/case_spec.proposed.json
 templates/blank_case/generator_config.json
 templates/blank_case/intake.md
 tests/test_intake_and_smoke.py
+tests/test_priority_regions.py

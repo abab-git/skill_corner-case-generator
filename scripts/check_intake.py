@@ -12,6 +12,7 @@ from jsonschema.exceptions import SchemaError
 
 KNOWN_SECTIONS = {
     "references",
+    "priority regions",
     "difficulties",
     "gt example",
     "gt schema",
